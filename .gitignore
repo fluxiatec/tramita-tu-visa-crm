@@ -1,0 +1,26 @@
+# Copia local del Google Sheet y resultados de pruebas
+datos_sheet_cache.json
+resultado_pruebas.json
+
+# Capturas
+*.png
+captura-*.png
+
+# Secretos y variables locales
+.env
+.env*
+
+# Archivos temporales locales
+*.tmp
+*.temp
+*.bak
+*~
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+
+# Estado local de Netlify (netlify link)
+.netlify/
