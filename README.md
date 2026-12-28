@@ -7,28 +7,34 @@ El sitio de producción es [https://tramitatuvisa.fluxia.com.ar](https://tramita
 ## Qué hay en este repositorio
 
 - `index.html`, `app.js` y `config.js`: interfaz y lógica del panel.
-- `netlify.toml`: sitio estático (`publish = "."`) y encabezados para que los buscadores no indexen el CRM (`X-Robots-Tag: noindex, nofollow`, más `X-Frame-Options`, `X-Content-Type-Options` y `Referrer-Policy`).
+- `CNAME`: dominio personalizado de GitHub Pages, `tramitatuvisa.fluxia.com.ar`.
 
-`config.js` queda en `mode: "n8n"`. La URL del webhook es la Production URL prevista de n8n; confirmala contra la Production URL del nodo **Webhook GET CRM** antes de dar el sitio por conectado. `n8n.token` queda vacío: el token se escribe en el panel, vive solo en memoria y se borra al cerrar sesión. No lo commitees.
+`config.js` queda en `mode: "n8n"`. La URL del webhook es `https://n8ncarlitos.fluxia.com.ar/webhook/tramita-tu-visa-crm-lectura`; confirmala contra la Production URL del nodo **Webhook GET CRM** antes de dar el sitio por conectado. `n8n.token` queda vacío: el token se escribe en el panel, vive solo en memoria y se borra al cerrar sesión. No lo commitees.
 
 No subas copias del Sheet, capturas, scripts locales ni secretos. `.gitignore` excluye `datos_sheet_cache.json`, `*.png`, `.env*`, `resultado_pruebas.json` y archivos temporales locales.
 
-## Desplegar en Netlify desde GitHub
+## Desplegar con GitHub Pages
 
-1. En Netlify: **Add new project** → **Import an existing project** → GitHub → `fluxiatec/tramita-tu-visa-crm`.
-2. La build sale de `netlify.toml`: directorio de publicación `.`, sin comando de build. Rama de producción: `main`.
-3. Publicá el sitio. Cada push a `main` vuelve a desplegarlo.
+En el repositorio `fluxiatec/tramita-tu-visa-crm`:
+
+1. **Settings → Pages**.
+2. **Source**: **Deploy from a branch**.
+3. Rama `main` y carpeta **`/ (root)`**. Guardá.
+4. **Custom domain**: `tramitatuvisa.fluxia.com.ar`. El archivo `CNAME` de la raíz ya tiene ese valor.
+5. Activá **Enforce HTTPS** cuando el dominio quede verificado.
+
+Cada push a `main` vuelve a publicar el sitio.
+
+GitHub Pages en el plan gratuito publica repositorios **públicos**. Para publicarlo desde un repositorio **privado** hace falta **GitHub Pro** (o un plan que incluya GitHub Pages en repos privados).
 
 ## Dominio `tramitatuvisa.fluxia.com.ar`
 
-1. En el proyecto de Netlify: **Domain management** → **Add a domain** → `tramitatuvisa.fluxia.com.ar`.
-2. Netlify muestra el registro en **Pending DNS verification**. Usá ese destino, no uno inventado.
-3. En el DNS de `fluxia.com.ar`, creá un **CNAME**:
-   - Host / nombre: `tramitatuvisa`
-   - Destino: el subdominio `*.netlify.app` del proyecto (el valor que indica Netlify). Sin `https://` y sin barra final.
-4. Cuando el CNAME resuelva, Netlify emite el certificado HTTPS. La propagación puede tardar.
+En el DNS de `fluxia.com.ar`, creá un **CNAME**:
 
-Referencia: [Configure external DNS for a custom domain](https://docs.netlify.com/manage/domains/configure-domains/configure-external-dns/).
+- Host / nombre: `tramitatuvisa`
+- Destino: `fluxiatec.github.io`
+
+Sin `https://` y sin barra final. Cuando ese registro resuelva, GitHub emite el certificado y se puede dejar **Enforce HTTPS** activo.
 
 ## CORS del webhook GET en n8n
 
@@ -46,16 +52,11 @@ En ese workflow:
 
 El origen del sitio y el permitido en n8n tienen que coincidir exactamente. Si el navegador bloquea la carga, el panel lo informa como un posible CORS.
 
-## Antes de compartir el link con el cliente
+## Protección de los datos
 
-Activá la protección de acceso del sitio en el dashboard de Netlify **antes** de pasar el link. La contraseña `demo-visa` que muestra la pantalla de ingreso es una demo local del prototipo: no es seguridad de producción y no reemplaza esa protección.
+Los datos del Sheet los protege el **token de solo lectura** del webhook de n8n, más el **CORS** restringido a `https://tramitatuvisa.fluxia.com.ar`. El token no está en el repositorio: se ingresa en el panel en cada sesión. Sin ese token, el webhook no entrega la planilla.
 
-Estos ajustes no se configuran en este repositorio:
-
-- Planes con **Project visibility**: Project configuration → General → Visitor access → [Project visibility](https://app.netlify.com/projects/SITE_NAME/configuration/general/#project-visibility). La contraseña compartida (**Password**) está en Pro. En Free o Personal, usá **Private**.
-- Planes con **Password Protection**: Project configuration → General → Visitor access → [Password Protection](https://app.netlify.com/projects/SITE_NAME/configuration/general#visitor-access) → contraseña básica, alcance de todos los deploys.
-
-La visibilidad del proyecto la cambian Team Owners y Developers con acceso al proyecto. La Password Protection la cambia un Developer en el sitio. Hace falta al menos un deploy de producción exitoso antes de pasar un proyecto privado a público.
+La pantalla de ingreso muestra la contraseña de demo local `demo-visa`. Esa demo no sustituye el token del webhook.
 
 ## Uso
 
