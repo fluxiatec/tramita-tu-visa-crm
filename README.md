@@ -9,7 +9,7 @@ El sitio de producción es [https://tramitatuvisa.fluxia.com.ar](https://tramita
 - `index.html`, `app.js` y `config.js`: interfaz y lógica del panel.
 - `CNAME`: dominio personalizado de GitHub Pages, `tramitatuvisa.fluxia.com.ar`.
 
-`config.js` queda en `mode: "n8n"`. La URL del webhook es `https://n8ncarlitos.fluxia.com.ar/webhook/tramita-tu-visa-crm-lectura`; confirmala contra la Production URL del nodo **Webhook GET CRM** antes de dar el sitio por conectado. `n8n.token` queda vacío: el token se escribe en el panel, vive solo en memoria y se borra al cerrar sesión. No lo commitees.
+`config.js` queda en `mode: "n8n"`. La URL del webhook es `https://fluxian8n-n8n.mpgtdy.easypanel.host/webhook/tramita-tu-visa-crm-lectura`; confirmala contra la Production URL del nodo **Webhook GET CRM** antes de dar el sitio por conectado. `n8n.token` queda vacío: el token se escribe en el panel, vive solo en memoria y se borra al cerrar sesión. No lo commitees.
 
 No subas copias del Sheet, capturas, scripts locales ni secretos. `.gitignore` excluye `datos_sheet_cache.json`, `*.png`, `.env*`, `resultado_pruebas.json` y archivos temporales locales.
 
@@ -40,7 +40,7 @@ Sin `https://` y sin barra final. Cuando ese registro resuelva, GitHub emite el 
 
 El panel hace `GET` a:
 
-`https://n8ncarlitos.fluxia.com.ar/webhook/tramita-tu-visa-crm-lectura`
+`https://fluxian8n-n8n.mpgtdy.easypanel.host/webhook/tramita-tu-visa-crm-lectura`
 
 Tiene que ser la **Production URL** del workflow activo (ruta `/webhook/...`), no la Test URL (`/webhook-test/...`).
 

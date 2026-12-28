@@ -9,7 +9,7 @@ window.CONFIG = {
   n8n: {
     // Confirmar esta dirección contra la Production URL del nodo Webhook GET CRM en n8n.
     // Tiene que ser la URL de producción (ruta /webhook/...), no la Test URL (/webhook-test/...).
-    url: "https://n8ncarlitos.fluxia.com.ar/webhook/tramita-tu-visa-crm-lectura",
+    url: "https://fluxian8n-n8n.mpgtdy.easypanel.host/webhook/tramita-tu-visa-crm-lectura",
     auth: "bearer", // "bearer": Authorization: Bearer | "x-crm-token": X-CRM-Token | "query": ?token= (menos seguro)
     token: "" // Vacío a propósito. Se ingresa en memoria desde el panel y se borra al cerrar sesión.
   },
