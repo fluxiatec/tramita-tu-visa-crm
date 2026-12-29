@@ -1,15 +1,15 @@
-# CRM v2 de Tramitá tu Visa
+# CRM de Tramitá tu Visa
 
-Panel interno de **solo lectura**. Muestra clientes, grupos, alertas y anuncios a partir del Google Sheet, leído en vivo por el webhook GET de n8n. Los cambios de esta pantalla no se guardan en el Sheet.
+Panel de **solo lectura**. Muestra clientes, grupos, alertas y anuncios a partir del Google Sheet, leído en vivo por el webhook GET de n8n. Los cambios de esta pantalla no se guardan en el Sheet.
 
-El sitio de producción es [https://tramitatuvisa.fluxia.com.ar](https://tramitatuvisa.fluxia.com.ar).
+El sitio está en [https://tramitatuvisa.fluxia.com.ar](https://tramitatuvisa.fluxia.com.ar).
 
 ## Qué hay en este repositorio
 
 - `index.html`, `app.js` y `config.js`: interfaz y lógica del panel.
 - `CNAME`: dominio personalizado de GitHub Pages, `tramitatuvisa.fluxia.com.ar`.
 
-`config.js` queda en `mode: "n8n"`. La URL del webhook es `https://fluxian8n-n8n.mpgtdy.easypanel.host/webhook/tramita-tu-visa-crm-lectura`; confirmala contra la Production URL del nodo **Webhook GET CRM** antes de dar el sitio por conectado. `n8n.token` queda vacío: el token se escribe en el panel, vive solo en memoria y se borra al cerrar sesión. No lo commitees.
+`config.js` queda en `mode: "n8n"`. La URL del webhook es `https://fluxian8n-n8n.mpgtdy.easypanel.host/webhook/tramita-tu-visa-crm-lectura`; confirmala contra la Production URL del nodo **Webhook GET CRM**. `n8n.token` queda vacío. La clave no se guarda en el repositorio.
 
 No subas copias del Sheet, capturas, scripts locales ni secretos. `.gitignore` excluye `datos_sheet_cache.json`, `*.png`, `.env*`, `resultado_pruebas.json` y archivos temporales locales.
 
@@ -42,22 +42,30 @@ El panel hace `GET` a:
 
 `https://fluxian8n-n8n.mpgtdy.easypanel.host/webhook/tramita-tu-visa-crm-lectura`
 
-Tiene que ser la **Production URL** del workflow activo (ruta `/webhook/...`), no la Test URL (`/webhook-test/...`).
+Tiene que ser la **Production URL** del workflow activo (ruta `/webhook/...`).
 
 En ese workflow:
 
 1. Nodo **Webhook GET CRM** → **Allowed Origins (CORS)**: agregá `https://tramitatuvisa.fluxia.com.ar`.
 2. Nodo **Verificar token** → `ORIGENES_PERMITIDOS`: el mismo origen, con `https` y sin barra final.
-3. Guardá y dejá el workflow **activo**. n8n responde solo el preflight `OPTIONS`.
+3. Guardá y dejá el workflow **activo**. n8n responde el preflight `OPTIONS`.
 
-El origen del sitio y el permitido en n8n tienen que coincidir exactamente. Si el navegador bloquea la carga, el panel lo informa como un posible CORS.
+El origen del sitio y el permitido en n8n tienen que coincidir exactamente. Si el navegador bloquea la carga, el panel muestra **No se pudo conectar**.
 
-## Protección de los datos
+## Clave de lectura en cada dispositivo
 
-Los datos del Sheet los protege el **token de solo lectura** del webhook de n8n, más el **CORS** restringido a `https://tramitatuvisa.fluxia.com.ar`. El token no está en el repositorio: se ingresa en el panel en cada sesión. Sin ese token, el webhook no entrega la planilla.
+Los datos del Sheet los protege la **clave de lectura** del webhook de n8n (se envía como `Authorization: Bearer`), más el **CORS** restringido a `https://tramitatuvisa.fluxia.com.ar`.
 
-La pantalla de ingreso muestra la contraseña de demo local `demo-visa`. Esa demo no sustituye el token del webhook.
+1. Abrí el panel e ingresá la clave de lectura.
+2. Si el webhook la acepta, el panel la guarda en el `localStorage` de **ese navegador**.
+3. Al volver a abrir el sitio en el mismo dispositivo, el panel usa la clave guardada y no la vuelve a pedir.
+4. Si el webhook responde **401**, el panel borra la clave guardada y la pide de nuevo.
+5. **Cerrar sesión** u **Olvidar clave en este dispositivo** borra la clave de ese navegador. La próxima visita vuelve a pedirla.
+
+La clave no viaja en `config.js` ni en ningún archivo del repositorio. Quien use otro dispositivo, u otro navegador, tiene que ingresarla una vez ahí.
+
+Si no hay conexión con el webhook, el panel muestra **No se pudo conectar** y no carga una copia de datos.
 
 ## Uso
 
-Abrí el sitio, entrá con la demo local si aparece la pantalla de acceso y, en **Token de lectura de n8n**, pegá el token de lectura. El panel tiene que quedar en **En vivo vía n8n**.
+Abrí [https://tramitatuvisa.fluxia.com.ar](https://tramitatuvisa.fluxia.com.ar), ingresá la clave de lectura y confirmá que el estado diga **En vivo**. Para salir, usá **Cerrar sesión**.
