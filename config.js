@@ -1,5 +1,5 @@
 // Configuración del frontend.
-// La clave de lectura se ingresa en el panel y se guarda solo en este navegador.
+// La contraseña del CRM se ingresa en el panel y se guarda solo en este navegador.
 // No la escribas en este archivo: cualquiera que abra el sitio puede leer config.js.
 window.CONFIG = {
   mode: "n8n",
@@ -8,7 +8,7 @@ window.CONFIG = {
     // Confirmar esta dirección contra la Production URL del nodo Webhook GET CRM en n8n.
     url: "https://fluxian8n-n8n.mpgtdy.easypanel.host/webhook/tramita-tu-visa-crm-lectura",
     auth: "bearer", // Authorization: Bearer
-    token: "" // Vacío a propósito. La clave se guarda en el navegador, no en el repositorio.
+    token: "" // Vacío a propósito. La contraseña se guarda en el navegador, no en el repositorio.
   },
   timeoutMs: 30000,
   autoRefreshMs: 60000 // 0 desactiva la actualización automática

@@ -9,7 +9,7 @@ El sitio está en [https://tramitatuvisa.fluxia.com.ar](https://tramitatuvisa.fl
 - `index.html`, `app.js` y `config.js`: interfaz y lógica del panel.
 - `CNAME`: dominio personalizado de GitHub Pages, `tramitatuvisa.fluxia.com.ar`.
 
-`config.js` queda en `mode: "n8n"`. La URL del webhook es `https://fluxian8n-n8n.mpgtdy.easypanel.host/webhook/tramita-tu-visa-crm-lectura`; confirmala contra la Production URL del nodo **Webhook GET CRM**. `n8n.token` queda vacío. La clave no se guarda en el repositorio.
+`config.js` queda en `mode: "n8n"`. La URL del webhook es `https://fluxian8n-n8n.mpgtdy.easypanel.host/webhook/tramita-tu-visa-crm-lectura`; confirmala contra la Production URL del nodo **Webhook GET CRM**. `n8n.token` queda vacío. La contraseña del CRM no se guarda en el repositorio.
 
 No subas copias del Sheet, capturas, scripts locales ni secretos. `.gitignore` excluye `datos_sheet_cache.json`, `*.png`, `.env*`, `resultado_pruebas.json` y archivos temporales locales.
 
@@ -52,20 +52,20 @@ En ese workflow:
 
 El origen del sitio y el permitido en n8n tienen que coincidir exactamente. Si el navegador bloquea la carga, el panel muestra **No se pudo conectar**.
 
-## Clave de lectura en cada dispositivo
+## Contraseña del CRM
 
-Los datos del Sheet los protege la **clave de lectura** del webhook de n8n (se envía como `Authorization: Bearer`), más el **CORS** restringido a `https://tramitatuvisa.fluxia.com.ar`.
+La contraseña que pide el panel es el valor de `CRM_READ_TOKEN` en EasyPanel. Se puede cambiar ahí. El panel la envía al webhook como `Authorization: Bearer` y el acceso también queda limitado por el **CORS** de `https://tramitatuvisa.fluxia.com.ar`.
 
-1. Abrí el panel e ingresá la clave de lectura.
-2. Si el webhook la acepta, el panel la guarda en el `localStorage` de **ese navegador**.
-3. Al volver a abrir el sitio en el mismo dispositivo, el panel usa la clave guardada y no la vuelve a pedir.
-4. Si el webhook responde **401**, el panel borra la clave guardada y la pide de nuevo.
-5. **Cerrar sesión** u **Olvidar clave en este dispositivo** borra la clave de ese navegador. La próxima visita vuelve a pedirla.
+1. Abrí el panel e ingresá la contraseña del CRM.
+2. Si es correcta, el panel la guarda en el `localStorage` de **ese navegador**.
+3. Al volver a abrir el sitio en el mismo dispositivo, no la vuelve a pedir.
+4. Si el webhook responde **401**, el panel borra la contraseña guardada y muestra **Contraseña incorrecta**.
+5. **Cerrar sesión** u **Olvidar contraseña en este dispositivo** la borra de ese navegador. La próxima visita vuelve a pedirla.
 
-La clave no viaja en `config.js` ni en ningún archivo del repositorio. Quien use otro dispositivo, u otro navegador, tiene que ingresarla una vez ahí.
+La contraseña no viaja en `config.js` ni en ningún archivo del repositorio. Quien use otro dispositivo, u otro navegador, tiene que ingresarla una vez ahí.
 
 Si no hay conexión con el webhook, el panel muestra **No se pudo conectar** y no carga una copia de datos.
 
 ## Uso
 
-Abrí [https://tramitatuvisa.fluxia.com.ar](https://tramitatuvisa.fluxia.com.ar), ingresá la clave de lectura y confirmá que el estado diga **En vivo**. Para salir, usá **Cerrar sesión**.
+Abrí [https://tramitatuvisa.fluxia.com.ar](https://tramitatuvisa.fluxia.com.ar), ingresá la contraseña del CRM y confirmá que el estado diga **En vivo**. Para salir, usá **Cerrar sesión**.
