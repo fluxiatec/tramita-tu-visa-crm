@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-var CONFIG=window.CONFIG||{dataEndpoint:"/api/crm-data",snapshotEndpoint:"/api/crm-snapshot"};
+var CONFIG=window.CONFIG||{dataEndpoint:"/api/crm-data"};
 var $=function(s,r){return (r||document).querySelector(s)};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -181,7 +181,7 @@ var state={
  custom:Array.isArray(prefs.custom)?prefs.custom:[],
  showEmpty:!!prefs.showEmpty, pinned:Array.isArray(prefs.pinned)?prefs.pinned:[],
  cols:Array.isArray(prefs.cols)?prefs.cols:DEFAULT_COLS.slice(),
- payf:"todos",filter:"todas",done:dict(lsGet(DONE,{})),openId:null,member:0,hideEmpty:false,search:"",hideDemo:false,source:"auto"
+ payf:"todos",filter:"todas",done:dict(lsGet(DONE,{})),openId:null,member:0,hideEmpty:false,search:"",source:"auto"
 };
 var DATA=null,C=[],AL=[],ORPHANS=[],WARNINGS=[],loading=false,seq=0,logged=false;
 function savePrefs(){lsSet(PREF,{period:state.period,mode:state.mode,hidden:state.hidden,custom:state.custom,showEmpty:state.showEmpty,pinned:state.pinned,cols:state.cols})}
@@ -200,7 +200,6 @@ function allStages(){
 }
 function stageName(k){var s=allStages().filter(function(x){return x[0]===k})[0];return s?s[1]:human(k)}
 function byId(id){return C.filter(function(c){return c.id===id})[0]}
-function isDemo(raw){var t=norm(v(raw,"etiqueta_datos"));return t.indexOf("ejemplo")>=0||t.indexOf("demo")>=0||t.indexOf("no_real")>=0}
 function closed(c){return c.stage==="cerrada"||c.stage==="perdida"}
 
 function validateData(d){
@@ -242,7 +241,7 @@ function applyData(d){
  C=clients.map(function(r,i){
    var cid=v(r,"id_cliente").trim(),st=stageKey(v(r,"estado_etapa"));
    var c={id:"c"+i,cid:cid,raw:r,name:v(r,"nombre")||v(r,"nombre_completo")||cid||"Cliente sin nombre",phone:v(r,"telefono"),
-     stage:st,baseStage:st,pay:v(r,"estado_pago"),days:daysSince(v(r,"fecha_alta")),members:[],ad:adOf(r),demo:isDemo(r)};
+     stage:st,baseStage:st,pay:v(r,"estado_pago"),days:daysSince(v(r,"fecha_alta")),members:[],ad:adOf(r)};
    if(!cid)WARNINGS.push("Hay un cliente sin id_cliente (registro "+(i+1)+").");
    else if(index.has(cid))WARNINGS.push("El id_cliente "+cid+" está repetido. Los solicitantes se muestran en el primer registro.");
    else index.set(cid,c);
@@ -335,8 +334,6 @@ function docsTxt(c){
  return v(r,"docs_pendientes")?"Pendiente: "+v(r,"docs_pendientes"):"Sin datos de documentos";
 }
 function uniqueJoin(c,k){var a=[];c.members.forEach(function(m){var x=v(m.raw,k);if(x&&a.indexOf(x)<0)a.push(x)});return a.join(", ")}
-function demoChip(c){return c.demo?'<span class="chip tag-demo">'+esc(v(c.raw,"etiqueta_datos"))+'</span>':""}
-
 /* ================= TABLERO ================= */
 function renderDash(){
  var s=stats(),pn=PN[state.period];
@@ -369,7 +366,7 @@ function renderDash(){
  $("#payTip").innerHTML="💡 <b>"+ver+"</b> comprobante"+(ver===1?"":"s")+" para verificar. El pago solo lo confirma una persona.";
  $("#dashTbl thead").innerHTML="<tr><th>Cliente o grupo</th><th>Etapa</th><th>Integrantes</th><th>Pago</th><th>Ingresó</th></tr>";
  $("#dashTbl tbody").innerHTML=E.slice().sort(sortRecent).map(function(c){
-   return '<tr class="clk" data-id="'+esc(c.id)+'" tabindex="0"><td><b>'+esc(c.name)+'</b> '+demoChip(c)+'</td><td><span class="chip">'+esc(stageName(c.stage))+'</span></td><td>'+esc(peopleTxt(c))+'</td><td>'+payChip(c)+'</td><td>'+esc(fmtDate(v(c.raw,"fecha_alta"))||"Sin fecha")+'</td></tr>';
+   return '<tr class="clk" data-id="'+esc(c.id)+'" tabindex="0"><td><b>'+esc(c.name)+'</b></td><td><span class="chip">'+esc(stageName(c.stage))+'</span></td><td>'+esc(peopleTxt(c))+'</td><td>'+payChip(c)+'</td><td>'+esc(fmtDate(v(c.raw,"fecha_alta"))||"Sin fecha")+'</td></tr>';
  }).join("")||'<tr><td colspan="5">No hay clientes en este período.</td></tr>';
  var groups=adGroups(E),mx=Math.max.apply(null,groups.map(function(g){return g.x.e}).concat([1]));
  $("#ads").innerHTML=(hasAdColumns()?"":'<p class="hint">El Sheet todavía no tiene columnas de anuncios de Meta. No se asigna ningún anuncio por suposición.</p>')+
@@ -395,7 +392,6 @@ function visibleStages(){
 }
 function matches(c){
  if(!inPer(c.days))return false;
- if(state.hideDemo&&c.demo)return false;
  if(state.payf!=="todos"&&norm(c.pay)!==state.payf)return false;
  if(state.search){
    var hay=[c.raw].concat(c.members.map(function(m){return m.raw})).map(function(r){return Object.keys(r).map(function(k){return v(r,k)}).join(" ")}).join(" ");
@@ -404,7 +400,7 @@ function matches(c){
  return true;
 }
 function card(c){
- return '<button class="ccard" data-id="'+esc(c.id)+'"><b>'+esc(c.name)+'</b>'+demoChip(c)+'<span class="chip">'+esc(tipoTxt(c))+'</span>'+payChip(c)+
+ return '<button class="ccard" data-id="'+esc(c.id)+'"><b>'+esc(c.name)+'</b><span class="chip">'+esc(tipoTxt(c))+'</span>'+payChip(c)+
  '<span class="chip '+(c.ad?"r":"")+'">'+esc(c.ad||NO_AD)+'</span>'+
  '<div class="cm"><span>📎 '+esc(docsTxt(c))+'</span></div><div class="cm"><span>👥 '+esc(peopleTxt(c))+'</span><span>'+esc(ago(c.days))+'</span></div></button>';
 }
@@ -422,7 +418,7 @@ function renderBoard(){
  $("#listTbl thead").innerHTML='<tr>'+(cols.map(function(c){return '<th>'+esc(c[1])+'</th>'}).join("")||'<th>Sin columnas visibles</th>')+'</tr>';
  var visible=st.map(function(s){return s[0]});
  $("#listTbl tbody").innerHTML=rows.filter(function(c){return visible.indexOf(c.stage)>=0}).map(function(c){
-   var vals={name:'<b>'+esc(c.name)+'</b> '+demoChip(c),tipo:esc(tipoTxt(c)),stage:'<span class="chip">'+esc(stageName(c.stage))+'</span>',pay:payChip(c),ad:esc(c.ad||NO_AD),
+   var vals={name:'<b>'+esc(c.name)+'</b>',tipo:esc(tipoTxt(c)),stage:'<span class="chip">'+esc(stageName(c.stage))+'</span>',pay:payChip(c),ad:esc(c.ad||NO_AD),
     pers:esc(peopleTxt(c)),days:esc(fmtDate(v(c.raw,"fecha_alta"))||"Sin fecha"),docs:esc(docsTxt(c)),next:esc(nextStep(c)),
     ciudad:esc(uniqueJoin(c,"ciudad")||"Sin dato"),paises:esc(uniqueJoin(c,"paises_visitados_ultimos_5_anos")||"Sin dato"),phone:esc(c.phone||"Sin dato"),follow:esc(fmtDate(v(c.raw,"proximo_seguimiento"))||"Sin dato")};
    return '<tr class="clk" data-id="'+esc(c.id)+'" tabindex="0">'+(cols.length?cols.map(function(k){return '<td>'+vals[k[0]]+'</td>'}).join(""):'<td>'+esc(c.name)+'</td>')+'</tr>';
@@ -557,7 +553,6 @@ function paymentHTML(c){
  var r=c.raw,p=payCat(c.pay),keys=["comprobante_monto","comprobante_moneda","comprobante_fecha_pago","comprobante_numero_operacion","comprobante_titular_origen"];
  var has=keys.some(function(k){return v(r,k)!==""});
  return '<div class="pay p'+p+'"><div class="pst">'+esc(payText(c.pay))+'</div>'+
- (c.pay!==v(r,"estado_pago")?'<div class="meta">Cambio local de prueba. En el Sheet: '+esc(payText(v(r,"estado_pago")))+'</div>':'')+
  (has?'<div class="receipt" id="receiptBox"><h4>🧾 Comprobante registrado en el Sheet</h4><dl>'+keys.map(function(k){var x=v(r,k);return '<dt>'+esc(label(k))+'</dt><dd>'+esc(x?(k==="comprobante_fecha_pago"?fmtDate(x):x):"Sin dato")+'</dd>'}).join("")+'</dl></div>':'<div class="meta">No hay datos de comprobante registrados en el Sheet.</div>')+'</div>';
 }
 function historyHTML(c){
@@ -582,7 +577,7 @@ function renderFicha(){
  var declared=Number(v(r,"cantidad_personas"));
  var mismatch=v(r,"cantidad_personas")&&declared!==c.members.length;
  $("#dBody").innerHTML=
- '<div class="sec"><div>'+demoChip(c)+'<span class="chip">'+esc(stageName(c.stage))+'</span>'+payChip(c)+'</div></div>'+
+ '<div class="sec"><div><span class="chip">'+esc(stageName(c.stage))+'</span>'+payChip(c)+'</div></div>'+
  '<div class="summary"><div class="box"><div class="k">Tipo de trámite</div><div class="v">'+esc(tipoTxt(c))+'</div></div>'+
  '<div class="box"><div class="k">Integrantes</div><div class="v">'+esc(peopleTxt(c))+'</div></div>'+
  '<div class="box"><div class="k">Ingresó</div><div class="v">'+esc(fmtDate(v(r,"fecha_alta"))||"Sin fecha")+'</div></div>'+
@@ -597,14 +592,7 @@ function renderFicha(){
  '<div class="sec"><h3>Anuncio de origen (Meta)</h3><div class="box"><div class="v">'+esc(c.ad||NO_AD)+'</div>'+(campaign(c)?'<div class="pg">'+esc(campaign(c))+'</div>':'')+'</div></div>'+
  '<div class="sec"><details class="fsec" data-section="crm"'+(state.sections&&state.sections.crm?" open":"")+'><summary>Todos los datos del cliente o grupo<span class="count">'+DATA.tabs.crm_clientes.headers.length+' campos</span></summary><div class="inner">'+
  sectionsHTML(r,DATA.tabs.crm_clientes.headers,CRM_SECTIONS,"crm_clientes",CRM_SECTIONS.length+1)+'</div></details></div>'+
- '<div class="sec"><details class="fsec" data-section="history"'+(state.sections&&state.sections.history?" open":"")+'><summary>Historial y notas</summary><div class="inner">'+historyHTML(c)+'</div></details></div>'+
- '<div class="sec"><details class="fsec" data-section="local"'+(c.localChanged?" open":"")+'><summary>Probar cambios solo en esta pantalla</summary><div class="inner">'+
- '<p class="hint">Estos cambios son una simulación local: no modifican Google Sheets y se descartan al actualizar los datos.</p>'+
- '<label class="lbl" for="stSel">Etapa</label><select class="st" id="stSel">'+allStages().map(function(s){return '<option value="'+esc(s[0])+'"'+(s[0]===c.stage?' selected':'')+'>'+esc(s[1])+'</option>'}).join("")+'</select>'+
- '<label class="lbl" for="paySel" style="display:block;margin-top:10px">Estado de pago</label><select class="st" id="paySel">'+payOptions(c)+'</select>'+
- '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-sim="1">🧾 Simular comprobante recibido</button>'+
- (payCat(c.pay)===1?'<button class="btn pri sm" data-verify="1">✅ Simular pago verificado</button>':'')+
- '<button class="btn ghost sm" data-resetlocal="1">Restablecer datos del Sheet</button></div></div></details></div>';
+ '<div class="sec"><details class="fsec" data-section="history"'+(state.sections&&state.sections.history?" open":"")+'><summary>Historial y notas</summary><div class="inner">'+historyHTML(c)+'</div></details></div>';
 }
 function payOptions(c){
  var opts=Object.keys(PAY_LABELS).filter(function(k){return ["no_solicitado","solicitado","comprobante_recibido_pendiente_revision","posible_duplicado_pendiente_revision","pagado","rechazado"].indexOf(k)>=0});
@@ -639,7 +627,11 @@ document.addEventListener("toggle",function(e){
 function withQuery(url,key,value){
  var u=new URL(url,window.location.href);u.searchParams.set(key,value);return u.href;
 }
+var TOKEN_KEY="ttv_crm_n8n_token";
 var n8nSessionToken="";
+function readStoredToken(){try{return String(localStorage.getItem(TOKEN_KEY)||"").trim()}catch(e){return ""}}
+function storeToken(token){try{if(token)localStorage.setItem(TOKEN_KEY,token);else localStorage.removeItem(TOKEN_KEY)}catch(e){}}
+function clearStoredToken(){try{localStorage.removeItem(TOKEN_KEY)}catch(e){}}
 function isN8n(){return CONFIG.mode==="n8n";}
 function dataError(message,kind){var e=new Error(message);e.kind=kind;return e;}
 function n8nRequest(){
@@ -649,8 +641,8 @@ function n8nRequest(){
  try{u=new URL(raw,window.location.href);}catch(e){throw dataError("La URL del webhook de n8n no es válida. Revisá config.js.","config");}
  var local=["127.0.0.1","localhost","[::1]"].indexOf(u.hostname)>=0;
  if(u.protocol!=="https:"&&!(u.protocol==="http:"&&local))throw dataError("La URL de n8n debe usar HTTPS (HTTP solo se permite en local).","config");
- var token=String(n8nSessionToken||n.token||"").trim();
- if(!token||token.indexOf("REEMPLAZAR")===0)throw dataError("Ingresá el token de lectura de n8n para conectar el panel.","token");
+ var token=String(n8nSessionToken||"").trim();
+ if(!token||token.indexOf("REEMPLAZAR")===0)throw dataError("Ingresá la clave de lectura para conectar el panel.","token");
  var headers={Accept:"application/json"},auth=n.auth||"bearer";
  if(auth==="bearer")headers.Authorization="Bearer "+token;
  else if(auth==="x-crm-token")headers["X-CRM-Token"]=token;
@@ -668,11 +660,11 @@ async function fetchJSON(url,useN8n){
    }catch(e){
      if(e.name==="AbortError")throw dataError("Se agotó el tiempo de espera"+(useN8n?" al consultar n8n.":" al consultar los datos."),"timeout");
      if(useN8n)throw dataError("No se pudo conectar con n8n. Puede ser un bloqueo de CORS, que el workflow esté inactivo o que no haya conexión. Revisá los orígenes permitidos en el webhook.","network");
-     throw dataError("No se pudo conectar con el servidor local.","network");
+     throw dataError("No se pudo conectar.","network");
    }
    if(!resp.ok){
-     if(resp.status===401)throw dataError((useN8n?"n8n rechazó el token (401).":"Acceso no autorizado (401).")+" Ingresá un token válido y volvé a intentar.","auth");
-     if(resp.status===403)throw dataError("Acceso denegado (403)"+(useN8n?" por n8n.":".")+" Revisá el token y los permisos de acceso.","auth");
+     if(resp.status===401)throw dataError("La clave de lectura no es válida o venció. Ingresala de nuevo.","auth");
+     if(resp.status===403)throw dataError("Acceso denegado (403). Revisá la clave y los permisos de acceso.","http");
      if(useN8n&&resp.status===404)throw dataError("No se encontró el webhook de n8n (404). Revisá la URL y que el workflow esté activo.","http");
      throw dataError((useN8n?"n8n devolvió un error":"El servidor devolvió un error")+" (HTTP "+resp.status+").","http");
    }
@@ -695,9 +687,7 @@ function showConnection(d){
  var cn=d.connection||{},live=cn.mode==="live";
  var counts=" · "+d.tabs.crm_clientes.rows.length+" clientes y "+d.tabs.solicitantes.rows.length+" solicitantes";
  var viaN8n=live&&cn.source==="n8n";
- setStatus(live?"live":(cn.fallback?"error":""),viaN8n?"En vivo vía n8n":live?"En vivo":"Snapshot local del Sheet",(cn.message||"") + counts);
- var demo=C.filter(function(c){return c.demo}).length;
- $(".demo").textContent="🔒 Uso interno · Solo lectura — Los cambios de este panel no se guardan en Google Sheets"+(demo?" · "+demo+" de "+C.length+" clientes están marcados como ejemplo o demo":"");
+ setStatus(live?"live":"error",viaN8n?"En vivo":live?"En vivo":"Sin conexión",(cn.message||"") + counts);
 }
 async function loadData(manual){
  if(!logged)return;
@@ -708,34 +698,29 @@ async function loadData(manual){
  try{
    var d;
    try{
-     if(state.source==="snapshot"){
-       if(!CONFIG.snapshotEndpoint)throw new Error("No hay snapshot configurado.");
-       d=await fetchJSON(CONFIG.snapshotEndpoint);
-     }else d=await fetchJSON(CONFIG.dataEndpoint,isN8n());
+     d=await fetchJSON(CONFIG.dataEndpoint,isN8n());
    }catch(err){
-     if(my!==seq||!logged)return;
-     var recovered=null;
-     if(state.source!=="snapshot"&&CONFIG.snapshotEndpoint){
-       try{recovered=await fetchJSON(CONFIG.snapshotEndpoint)}catch(e2){}
-     }
-     if(my!==seq||!logged)return;
-     $("#fallbackBox").hidden=false;
-     if(recovered){
-       d=Object.assign({},recovered,{connection:{mode:"snapshot",fallback:true,message:(err&&err.message?err.message:"No se pudo consultar la fuente configurada.")+" Se muestra el snapshot local guardado."}});
-     }else if(DATA){
-       setStatus("error", "Sin conexión · datos anteriores", (err&&err.message?err.message+" ":"No se pudo actualizar. ")+"Seguís viendo los últimos datos cargados; podés reintentar o abrir una copia local.");
-       if(manual)toast("No se pudo actualizar. Se conservan los datos anteriores.");
-       return;
-     }else{
-       setStatus("error","Sin conexión",(err&&err.message?err.message+" ":"")+"No se pudieron cargar los datos. Reintentá con «Actualizar del Sheet» o abrí una copia local del Sheet.");
+     if(my!==seq)return;
+     if(err&&err.kind==="auth"){
+       clearStoredToken();
+       n8nSessionToken="";
+       showLogin(err.message||"La clave de lectura no es válida o venció. Ingresala de nuevo.");
        return;
      }
+     if(!logged)return;
+     var detail=err&&err.message?err.message+" ":"";
+     if(DATA){
+       setStatus("error","No se pudo conectar",detail+"Seguís viendo los últimos datos cargados. Podés reintentar con «Actualizar del Sheet».");
+       if(manual)toast("No se pudo conectar. Se conservan los datos anteriores.");
+       return;
+     }
+     setStatus("error","No se pudo conectar",detail+"No se pudieron cargar los datos. Reintentá con «Actualizar del Sheet».");
+     if(!$("#login").hidden)$("#loginErr").textContent="No se pudo conectar. "+detail;
+     return;
    }
    if(my!==seq||!logged)return;
    applyData(d);
-   if(!(d.connection&&d.connection.fallback)){
-     if(state.source==="auto"||state.source==="snapshot")$("#fallbackBox").hidden=true;
-   }
+   storeToken(n8nSessionToken);
    showConnection(d);refresh();
    if(previous&&previous.id){
      if(previous.id==="orphans"){state.openId="orphans";state.member=previous.member;redrawFicha()}
@@ -744,75 +729,63 @@ async function loadData(manual){
        if(found){state.openId=found.id;state.member=previous.member;redrawFicha()}else closeFicha();
      }
    }
-   if(manual)toast(d.connection&&d.connection.mode==="live"?(d.connection.source==="n8n"?"Datos actualizados en vivo vía n8n":"Datos actualizados en vivo desde el Sheet"):"Se cargó el snapshot local del Sheet");
+   if(manual)toast("Datos actualizados");
  }finally{
    if(my===seq){loading=false;$("#refreshBtn").disabled=false;$("#refreshBtn").textContent="↻ Actualizar del Sheet"}
  }
 }
-function syncN8nUI(){
- var box=$("#n8nAuth");if(!box)return;
- box.hidden=!(logged&&isN8n());
- if(!box.hidden){
-   var has=!!(n8nSessionToken||((CONFIG.n8n||{}).token));
-   $("#n8nAuthInfo").textContent=has?"Token de n8n cargado para esta sesión.":"Ingresá el token de lectura de n8n. Se borra al cerrar sesión.";
-   $("#n8nClear").hidden=!has;
- }
-}
-$("#n8nAuth").addEventListener("submit",function(e){
- e.preventDefault();
- var token=$("#n8nToken").value.trim();if(!token)return;
- n8nSessionToken=token;$("#n8nToken").value="";
- state.source="auto";$("#sourceSel").value="auto";
- syncN8nUI();loadData(true);
-});
-$("#n8nClear").addEventListener("click",function(){
- n8nSessionToken="";if(CONFIG.n8n)CONFIG.n8n.token="";
- syncN8nUI();loadData(true);
-});
 $("#refreshBtn").addEventListener("click",function(){
- // El botón siempre vuelve a consultar la fuente configurada.
- state.source="auto";$("#sourceSel").value="auto";loadData(true);
+ state.source="auto";loadData(true);
 });
-$("#sourceSel").addEventListener("change",function(){state.source=this.value;loadData(true)});
-$("#importFile").addEventListener("change",async function(){
- var file=this.files&&this.files[0];if(!file)return;
- try{
-   if(file.size>10*1024*1024)throw new Error("El archivo es demasiado grande.");
-   var d=validateData(JSON.parse(await file.text()));
-   if(!logged)return;
-   ++seq;loading=false;$("#refreshBtn").disabled=false;$("#refreshBtn").textContent="↻ Actualizar del Sheet";
-   d.connection={mode:"snapshot",message:"Estás viendo una copia local abierta desde un archivo.",fallback:true};
-   closeFicha();applyData(d);showConnection(d);refresh();toast("Copia local cargada");
- }catch(e){toast("No se pudo abrir el archivo: "+e.message)}
- this.value="";
-});
+function forgetKey(){
+ clearStoredToken();
+ n8nSessionToken="";
+ showLogin();
+ toast("Se olvidó la clave en este dispositivo");
+}
+$("#forgetKey").addEventListener("click",forgetKey);
 
-/* ================= ACCESO (demo local) ================= */
-var DEMO_PW="demo-visa",SK="ttv_v2_sheet_session";
-function isIn(){try{return sessionStorage.getItem(SK)==="1"}catch(e){return false}}
+/* ================= ACCESO ================= */
 function showApp(focus){
  logged=true;$("#login").hidden=true;$("#app").hidden=false;
  if(focus)$("#t-tab-tablero").focus();
- syncPeriod();syncN8nUI();loadData(false);
+ syncPeriod();loadData(false);
 }
-function showLogin(){
+function showLogin(message){
  logged=false;++seq;loading=false;
- n8nSessionToken="";$("#n8nToken").value="";$("#n8nAuth").hidden=true;
+ n8nSessionToken="";
  closeFicha();closeChat();
  DATA=null;C=[];AL=[];ORPHANS=[];WARNINGS=[];
  ["#kpis","#prioSum","#funnel","#funTip","#payFunnel","#payTip","#ads","#dashTbl tbody","#board","#listTbl tbody","#alist","#metaTbl tbody","#metaTbl tfoot","#metaK","#metaTip","#dBody","#dName","#dPhone","#msgs","#connMsg","#connTime"].forEach(function(s){var el=$(s);if(el)el.innerHTML=""});
  greeted=false;
- $("#app").hidden=true;$("#login").hidden=false;$("#pw").value="";$("#loginErr").textContent="";
+ $("#app").hidden=true;$("#login").hidden=false;$("#pw").value="";$("#loginErr").textContent=message||"";
  $("#refreshBtn").disabled=false;$("#refreshBtn").textContent="↻ Actualizar del Sheet";
+ $("#loginBtn").disabled=false;$("#loginBtn").textContent="Entrar al panel";
  setTimeout(function(){$("#pw").focus()},30);
 }
 $("#showPw").addEventListener("change",function(){$("#pw").type=this.checked?"text":"password"});
-$("#loginForm").addEventListener("submit",function(e){
+$("#loginForm").addEventListener("submit",async function(e){
  e.preventDefault();
- if($("#pw").value===DEMO_PW){try{sessionStorage.setItem(SK,"1")}catch(x){}showApp(true);toast("Bienvenida/o al panel (demo local)")}
- else{$("#loginErr").textContent="Contraseña incorrecta. En esta demo es: demo-visa";$("#pw").select()}
+ var token=$("#pw").value.trim();
+ if(!token){$("#loginErr").textContent="Ingresá la clave de lectura.";return}
+ n8nSessionToken=token;
+ $("#loginBtn").disabled=true;$("#loginBtn").textContent="Conectando…";
+ $("#loginErr").textContent="";
+ logged=true;
+ syncPeriod();
+ await loadData(false);
+ if(logged&&DATA){
+   $("#pw").value="";
+   $("#login").hidden=true;$("#app").hidden=false;
+   $("#t-tab-tablero").focus();
+ }else if(logged){
+   logged=false;
+   n8nSessionToken="";
+   if(!$("#loginErr").textContent)$("#loginErr").textContent=$("#connMsg").textContent||"No se pudo conectar.";
+ }
+ $("#loginBtn").disabled=false;$("#loginBtn").textContent="Entrar al panel";
 });
-$("#logout").addEventListener("click",function(){try{sessionStorage.removeItem(SK)}catch(e){}showLogin();toast("Cerraste sesión")});
+$("#logout").addEventListener("click",forgetKey);
 
 /* ================= BOT LOCAL ================= */
 function clientLink(c,why){return '<li><a data-id="'+esc(c.id)+'">'+esc(c.name)+'</a><span class="why">'+esc(why)+'</span></li>'}
@@ -844,7 +817,7 @@ function ask(i){
 }
 var greeted=false;
 function openChat(){$("#chat").classList.add("on");$("#chat").setAttribute("aria-hidden","false");$("#fab").style.display="none";$("#fab").setAttribute("aria-expanded","true");
- if(!greeted){greeted=true;addMsg("¡Hola! 👋 Soy tu asistente local. Preguntame sobre las consultas, los pagos o los anuncios.","bot")}}
+ if(!greeted){greeted=true;addMsg("¡Hola! Preguntame sobre las consultas, los pagos o los anuncios.","bot")}}
 function closeChat(){$("#chat").classList.remove("on");$("#chat").setAttribute("aria-hidden","true");$("#fab").style.display="";$("#fab").setAttribute("aria-expanded","false")}
 
 /* ================= NAVEGACIÓN ================= */
@@ -853,8 +826,6 @@ function goView(v0){
  $$(".view").forEach(function(s){s.classList.toggle("on",s.id==="v-"+v0)});
  window.scrollTo(0,0);
 }
-function localChange(c){c.localChanged=true;buildAlerts();refresh();redrawFicha();toast("Cambio local de prueba: Google Sheets no se modificó")}
-
 document.addEventListener("click",function(e){
  var t=e.target;if(!t.closest)return;
  var tb=t.closest(".tab");if(tb){goView(tb.dataset.v);return}
@@ -871,10 +842,6 @@ document.addEventListener("click",function(e){
  var gt=t.closest("[data-goto]");if(gt){state.filter=gt.dataset.goto;syncAlertFilter();renderAlerts();goView("alertas");return}
  var dn=t.closest("[data-done]");if(dn){var ad=AL[+dn.dataset.done];if(ad){state.done[ad.key]=1;saveDone();renderAlerts();toast("Listo, la marcaste como hecha en este navegador")}}
  var un=t.closest("[data-undo]");if(un){var au=AL[+un.dataset.undo];if(au){delete state.done[au.key];saveDone();renderAlerts();toast("Alerta reabierta")}}
- var current=byId(state.openId);
- if(current&&t.closest("[data-sim]")){current.pay="comprobante_recibido_pendiente_revision";localChange(current);return}
- if(current&&t.closest("[data-verify]")){current.pay="pagado";localChange(current);return}
- if(current&&t.closest("[data-resetlocal]")){current.pay=v(current.raw,"estado_pago");current.stage=current.baseStage;current.localChanged=false;buildAlerts();refresh();redrawFicha();return}
  var q=t.closest("[data-q]");if(q){ask(+q.dataset.q);return}
  var idEl=t.closest("[data-id]");if(idEl){
    if(idEl.closest("#msgs")&&window.matchMedia("(max-width:680px)").matches)closeChat();
@@ -891,12 +858,8 @@ document.addEventListener("change",function(e){
    savePrefs();renderBoard();return;
  }
  if(t.matches("[data-cc]")){var k2=t.dataset.cc;state.cols=state.cols.filter(function(s){return s!==k2});if(t.checked)state.cols.push(k2);savePrefs();renderBoard();return}
- if(t.id==="hideDemo"){state.hideDemo=t.checked;renderBoard();return}
  if(t.id==="showEmptyStages"){state.showEmpty=t.checked;savePrefs();renderBoard();return}
  if(t.id==="hideEmpty"){state.hideEmpty=t.checked;redrawFicha();return}
- var c=byId(state.openId);if(!c)return;
- if(t.id==="stSel"){c.stage=t.value;localChange(c);return}
- if(t.id==="paySel"){c.pay=t.value;localChange(c);return}
 });
 $("#search").addEventListener("input",function(){state.search=this.value.trim();renderBoard()});
 document.addEventListener("keydown",function(e){
@@ -913,10 +876,10 @@ $("#fab").addEventListener("click",openChat);$("#cClose").addEventListener("clic
 if(CONFIG.autoRefreshMs>0){
  setInterval(function(){
    if(!logged||document.hidden||loading||state.source!=="auto")return;
-   if(C.some(function(c){return c.localChanged}))return;
    loadData(false);
  },Math.max(CONFIG.autoRefreshMs,15000));
 }
 renderSugs();
-if(isIn())showApp(false);else showLogin();
+n8nSessionToken=readStoredToken();
+if(n8nSessionToken)showApp(false);else showLogin();
 })();
