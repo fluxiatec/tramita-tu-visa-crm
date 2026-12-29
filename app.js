@@ -642,7 +642,7 @@ function n8nRequest(){
  var local=["127.0.0.1","localhost","[::1]"].indexOf(u.hostname)>=0;
  if(u.protocol!=="https:"&&!(u.protocol==="http:"&&local))throw dataError("La URL de n8n debe usar HTTPS (HTTP solo se permite en local).","config");
  var token=String(n8nSessionToken||"").trim();
- if(!token||token.indexOf("REEMPLAZAR")===0)throw dataError("Ingresá la clave de lectura para conectar el panel.","token");
+ if(!token||token.indexOf("REEMPLAZAR")===0)throw dataError("Ingresá la contraseña del CRM.","token");
  var headers={Accept:"application/json"},auth=n.auth||"bearer";
  if(auth==="bearer")headers.Authorization="Bearer "+token;
  else if(auth==="x-crm-token")headers["X-CRM-Token"]=token;
@@ -663,8 +663,8 @@ async function fetchJSON(url,useN8n){
      throw dataError("No se pudo conectar.","network");
    }
    if(!resp.ok){
-     if(resp.status===401)throw dataError("La clave de lectura no es válida o venció. Ingresala de nuevo.","auth");
-     if(resp.status===403)throw dataError("Acceso denegado (403). Revisá la clave y los permisos de acceso.","http");
+     if(resp.status===401)throw dataError("Contraseña incorrecta.","auth");
+     if(resp.status===403)throw dataError("Contraseña incorrecta.","http");
      if(useN8n&&resp.status===404)throw dataError("No se encontró el webhook de n8n (404). Revisá la URL y que el workflow esté activo.","http");
      throw dataError((useN8n?"n8n devolvió un error":"El servidor devolvió un error")+" (HTTP "+resp.status+").","http");
    }
@@ -704,7 +704,7 @@ async function loadData(manual){
      if(err&&err.kind==="auth"){
        clearStoredToken();
        n8nSessionToken="";
-       showLogin(err.message||"La clave de lectura no es válida o venció. Ingresala de nuevo.");
+       showLogin(err.message||"Contraseña incorrecta.");
        return;
      }
      if(!logged)return;
@@ -741,7 +741,7 @@ function forgetKey(){
  clearStoredToken();
  n8nSessionToken="";
  showLogin();
- toast("Se olvidó la clave en este dispositivo");
+ toast("Se olvidó la contraseña en este dispositivo");
 }
 $("#forgetKey").addEventListener("click",forgetKey);
 
@@ -760,16 +760,16 @@ function showLogin(message){
  greeted=false;
  $("#app").hidden=true;$("#login").hidden=false;$("#pw").value="";$("#loginErr").textContent=message||"";
  $("#refreshBtn").disabled=false;$("#refreshBtn").textContent="↻ Actualizar del Sheet";
- $("#loginBtn").disabled=false;$("#loginBtn").textContent="Entrar al panel";
+ $("#loginBtn").disabled=false;$("#loginBtn").textContent="Ingresar";
  setTimeout(function(){$("#pw").focus()},30);
 }
 $("#showPw").addEventListener("change",function(){$("#pw").type=this.checked?"text":"password"});
 $("#loginForm").addEventListener("submit",async function(e){
  e.preventDefault();
  var token=$("#pw").value.trim();
- if(!token){$("#loginErr").textContent="Ingresá la clave de lectura.";return}
+ if(!token){$("#loginErr").textContent="Ingresá la contraseña del CRM.";return}
  n8nSessionToken=token;
- $("#loginBtn").disabled=true;$("#loginBtn").textContent="Conectando…";
+ $("#loginBtn").disabled=true;$("#loginBtn").textContent="Ingresando…";
  $("#loginErr").textContent="";
  logged=true;
  syncPeriod();
@@ -783,7 +783,7 @@ $("#loginForm").addEventListener("submit",async function(e){
    n8nSessionToken="";
    if(!$("#loginErr").textContent)$("#loginErr").textContent=$("#connMsg").textContent||"No se pudo conectar.";
  }
- $("#loginBtn").disabled=false;$("#loginBtn").textContent="Entrar al panel";
+ $("#loginBtn").disabled=false;$("#loginBtn").textContent="Ingresar";
 });
 $("#logout").addEventListener("click",forgetKey);
 
